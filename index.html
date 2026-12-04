@@ -49,6 +49,7 @@ h1 small{font-weight:400;color:var(--mute);font-size:12px;display:block;margin-t
 details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 summary{cursor:pointer;font-weight:600;font-size:13.5px}
 details img{width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}
+.anibar{display:flex;gap:10px;align-items:center;margin:4px 0 8px;font-size:13px;color:var(--mute)}.anibar button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:22px;height:0;border-top:3px solid #333;vertical-align:middle;margin-right:4px}
 .theory h3{font-size:15px;margin:14px 0 4px}
@@ -126,18 +127,35 @@ function go(){renderTabs();const list=EXS.filter(e=>e.block===cur.block);documen
   const ex=EXS.find(e=>e.id===cur.ex);
   if(!cur.built||cur.built.id!==ex.id){cur.built=Object.assign({id:ex.id},ex.build());cur.step=Math.min(cur.step,cur.built.steps.length-1);VB=null}
   draw()}
+let SLOW=false;try{SLOW=!!localStorage.getItem('slowAnim')}catch(_){}
+function animateNew(svg,n){if(!n||!svg.animate)return;if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  svg.getAnimations&&svg.getAnimations({subtree:true}).forEach(a=>a.cancel());
+  const els=[...svg.querySelectorAll('[data-n]')].sort((a,b)=>a.dataset.n-b.dataset.n);
+  const sc=(svg.getScreenCTM()||{a:1}).a||1;const plan=[];let t=0;
+  els.forEach(el=>{const tag=el.tagName.toLowerCase();let L=0;
+    if(['line','polyline','polygon','circle','path'].includes(tag)&&!el.getAttribute('stroke-dasharray')&&el.getAttribute('stroke')!=='none'&&el.getTotalLength){try{L=el.getTotalLength()*sc}catch(_){}}
+    if(L>2){const dur=Math.min(1100,Math.max(250,L*2.5));plan.push({el,L,t,dur});t+=dur*0.8}else{plan.push({el,L:0,t,dur:350});t+=160}});
+  const total=t||1;const k=Math.min(1,(SLOW?16000:7000)/total)*(SLOW?1.8:1);
+  plan.forEach(p=>{const d=p.dur*k,dl=150+p.t*k;
+    if(p.L>2)p.el.animate([{strokeDasharray:p.L+' '+p.L,strokeDashoffset:p.L},{strokeDasharray:p.L+' '+p.L,strokeDashoffset:0}],{duration:d,delay:dl,fill:'backwards',easing:'ease-in-out'});
+    else p.el.animate([{opacity:0},{opacity:1}],{duration:d,delay:dl,fill:'backwards'})})}
 function draw(){const B=cur.built,ex=EXS.find(e=>e.id===cur.ex),st=B.steps[cur.step];
   const sc=new Scene(B.fs);st.draw(sc);
   // fixed viewbox per exercise (union of all steps) computed once
   if(!B.vb){let bb=[1e9,1e9,-1e9,-1e9];B.steps.forEach(s=>{const t=new Scene(B.fs);s.draw(t);bb=[Math.min(bb[0],t.bb[0]),Math.min(bb[1],t.bb[1]),Math.max(bb[2],t.bb[2]),Math.max(bb[3],t.bb[3])]});const pad=B.fs*1.5;B.vb=[bb[0]-pad,bb[1]-pad,bb[2]-bb[0]+2*pad,bb[3]-bb[1]+2*pad]}
   if(!VB){VB=B.vb.slice();VB0=B.vb.slice()}
-  const svg=document.getElementById('svg');svg.setAttribute('viewBox',VB.join(' '));{const w=svg.clientWidth||600;const hh=Math.max(260,Math.min(window.innerHeight*0.7,w*VB0[3]/VB0[2]));svg.style.height=hh+'px'}svg.innerHTML=sc.out.join('');
+  const svg=document.getElementById('svg');svg.setAttribute('viewBox',VB.join(' '));{const w=svg.clientWidth||600;const hh=Math.max(260,Math.min(window.innerHeight*0.7,w*VB0[3]/VB0[2]));svg.style.height=hh+'px'}// --- animación: lo nuevo respecto al paso anterior se dibuja en orden
+  let prevSet=new Set();if(cur.step>0&&!st.fresh){const ps=new Scene(B.fs);B.steps[cur.step-1].draw(ps);prevSet=new Set(ps.out)}
+  let k=0;const html=sc.out.map(s=>{if(prevSet.has(s)||s.startsWith('<defs')||s.startsWith('<image'))return s;k++;return s.replace(/^<(\w+) /,(m,t)=>`<${t} data-n="${k}" `)}).join('');
+  svg.innerHTML=html;animateNew(svg,k);
   const P=document.getElementById('panel');const n=B.steps.length;
   let dots='';for(let i=0;i<n;i++)dots+=`<div class="dot ${i===cur.step?'on':(i<cur.step?'done':'')}" data-i="${i}" title="${B.steps[i].t}"></div>`;
-  P.innerHTML=`<div class="meta">${ex.src||''}</div><div class="stepno">Paso ${cur.step+1} de ${n}</div><h2>${st.t}</h2><div class="dots">${dots}</div><div>${st.h}</div>`+
+  P.innerHTML=`<div class="meta">${ex.src||''}</div><div class="stepno">Paso ${cur.step+1} de ${n}</div><h2>${st.t}</h2><div class="dots">${dots}</div><div class="anibar"><button id="replay" type="button">↻ Ver cómo se dibuja</button><label><input type="checkbox" id="slow" ${SLOW?'checked':''}> lento</label></div><div>${st.h}</div>`+
    (B.theory?`<details ${cur.step===n-1?'open':''}><summary>📘 Indicaciones teórico-prácticas (por qué se resuelve así)</summary><div class="theory">${B.theory}</div></details>`:'')+
    (ex.img&&IMGS[ex.img]?`<details><summary>🖼 Ver enunciado original</summary><img src="${IMGS[ex.img]}" alt="Enunciado original"></details>`:'');
   P.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{cur.step=+d.dataset.i;draw()});
+  document.getElementById('replay').onclick=()=>{const sv=document.getElementById('svg');animateNew(sv,sv.querySelectorAll('[data-n]').length)};
+  document.getElementById('slow').onchange=e=>{SLOW=e.target.checked;try{localStorage.setItem('slowAnim',SLOW?'1':'')}catch(_){}};
   document.getElementById('prev').disabled=cur.step===0;document.getElementById('next').disabled=cur.step===n-1;}
 document.getElementById('prev').onclick=()=>{if(cur.step>0){cur.step--;draw()}};
 document.getElementById('next').onclick=()=>{if(cur.step<cur.built.steps.length-1){cur.step++;draw()}};
