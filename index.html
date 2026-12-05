@@ -50,6 +50,10 @@ details{margin-top:10px;border-top:1px dashed var(--line);padding-top:8px}
 summary{cursor:pointer;font-weight:600;font-size:13.5px}
 details img{width:100%;border:1px solid var(--line);border-radius:8px;margin-top:8px}
 .anibar{display:flex;gap:10px;align-items:center;margin:4px 0 8px;font-size:13px;color:var(--mute)}.anibar button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:6px 12px;font-size:13px;cursor:pointer;color:var(--ink)}
+#v3d{width:100%;height:60vh;min-height:320px;touch-action:none}#v3d canvas{display:block;width:100%!important;height:100%!important}
+#v3dbar{position:absolute;left:8px;bottom:8px;display:flex;flex-wrap:wrap;gap:6px 12px;background:#ffffffe6;border:1px solid var(--line);border-radius:10px;padding:6px 10px;font-size:12.5px;max-width:calc(100% - 60px)}#v3dbar span{color:var(--mute)}
+#v3dbar[hidden],#v3d[hidden]{display:none!important}
+#b3d.on{background:var(--acc);color:#fff;border-color:var(--acc)}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--mute);margin-top:6px}
 .legend i{display:inline-block;width:22px;height:0;border-top:3px solid #333;vertical-align:middle;margin-right:4px}
 .theory h3{font-size:15px;margin:14px 0 4px}
@@ -71,7 +75,8 @@ table.t td,table.t th{border:1px solid var(--line);padding:3px 7px;text-align:le
   <div class="exlist" id="exlist"></div>
   <div class="grid" id="main">
     <div class="card"><div class="svgbox" id="svgbox"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div class="zoom"><button id="zin">+</button><button id="zout">−</button><button id="zfit">⤢</button></div></div></div>
+      <div id="v3d" hidden></div><div id="v3dbar" hidden><label><input type="checkbox" data-g="cuerpos" checked> <span>cuerpos</span></label><label><input type="checkbox" data-g="planos" checked> <span>planos auxiliares</span></label><label><input type="checkbox" data-g="contorno" checked> <span>contorno solución</span></label><span>arrastra para girar · pellizca/rueda para acercar</span></div>
+      <div class="zoom"><button id="b3d" title="Vista 3D" style="font-size:12px;font-weight:700">3D</button><button id="zin">+</button><button id="zout">−</button><button id="zfit">⤢</button></div></div></div>
     <div class="card panel" id="panel"></div>
   </div>
 </div>
@@ -139,6 +144,14 @@ function animateNew(svg,n){if(!n||!svg.animate)return;if(matchMedia('(prefers-re
   plan.forEach(p=>{const d=p.dur*k,dl=150+p.t*k;
     if(p.L>2)p.el.animate([{strokeDasharray:p.L+' '+p.L,strokeDashoffset:p.L},{strokeDasharray:p.L+' '+p.L,strokeDashoffset:0}],{duration:d,delay:dl,fill:'backwards',easing:'ease-in-out'});
     else p.el.animate([{opacity:0},{opacity:1}],{duration:d,delay:dl,fill:'backwards'})})}
+let MODE3D=false;
+function sync3D(){const ex=EXS.find(e=>e.id===cur.ex);const b=document.getElementById('b3d');if(!b)return;b.style.display=ex&&ex.view3d?'':'none';
+  if(!(ex&&ex.view3d))MODE3D=false;b.classList.toggle('on',MODE3D);
+  const svg=document.getElementById('svg'),v=document.getElementById('v3d'),bar=document.getElementById('v3dbar');
+  svg.style.display=MODE3D?'none':'';v.hidden=!MODE3D;bar.hidden=!MODE3D;['zin','zout','zfit'].forEach(i=>document.getElementById(i).style.display=MODE3D?'none':'');
+  if(MODE3D){const go3=()=>{if(v.dataset.ex!==ex.id){v.dataset.ex=ex.id;const sp=ex.view3d();window.V3D.show(v,sp);const lb=sp.labels||['cuerpos','planos auxiliares','contorno solución'];bar.querySelectorAll('label').forEach((l,i)=>{const sEl=l.querySelector('span');if(sEl)sEl.textContent=lb[i]});bar.querySelectorAll('input').forEach(c=>c.checked=true)}};
+    if(window.V3D)go3();else{v.innerHTML='<p style="padding:20px">Cargando visor 3D…</p>';window.addEventListener('v3d-ready',()=>{v.innerHTML='';go3()},{once:true})}}
+  else if(window.V3D&&v.dataset.ex){window.V3D.stop();v.dataset.ex=''}}
 function draw(){const B=cur.built,ex=EXS.find(e=>e.id===cur.ex),st=B.steps[cur.step];
   const sc=new Scene(B.fs);st.draw(sc);
   // fixed viewbox per exercise (union of all steps) computed once
@@ -156,12 +169,15 @@ function draw(){const B=cur.built,ex=EXS.find(e=>e.id===cur.ex),st=B.steps[cur.s
   P.querySelectorAll('.dot').forEach(d=>d.onclick=()=>{cur.step=+d.dataset.i;draw()});
   document.getElementById('replay').onclick=()=>{const sv=document.getElementById('svg');animateNew(sv,sv.querySelectorAll('[data-n]').length)};
   document.getElementById('slow').onchange=e=>{SLOW=e.target.checked;try{localStorage.setItem('slowAnim',SLOW?'1':'')}catch(_){}};
+  sync3D();
   document.getElementById('prev').disabled=cur.step===0;document.getElementById('next').disabled=cur.step===n-1;}
 document.getElementById('prev').onclick=()=>{if(cur.step>0){cur.step--;draw()}};
 document.getElementById('next').onclick=()=>{if(cur.step<cur.built.steps.length-1){cur.step++;draw()}};
 document.addEventListener('keydown',e=>{if(e.key==='ArrowRight')document.getElementById('next').click();if(e.key==='ArrowLeft')document.getElementById('prev').click()});
 // zoom / pan
 function zoom(k,cx,cy){if(!VB)return;const w=VB[2]*k,h=VB[3]*k;cx=cx??VB[0]+VB[2]/2;cy=cy??VB[1]+VB[3]/2;VB=[cx-(cx-VB[0])*k,cy-(cy-VB[1])*k,w,h];document.getElementById('svg').setAttribute('viewBox',VB.join(' '))}
+document.getElementById('b3d').onclick=()=>{MODE3D=!MODE3D;sync3D()};
+document.getElementById('v3dbar').addEventListener('change',e=>{const c=e.target.closest('input[data-g]');if(c&&window.V3D)window.V3D.toggle(c.dataset.g,c.checked)});
 document.getElementById('zin').onclick=()=>zoom(0.7);document.getElementById('zout').onclick=()=>zoom(1/0.7);document.getElementById('zfit').onclick=()=>{VB=VB0.slice();zoom(1)};
 (function(){const svg=document.getElementById('svg');let drag=null;const pts=new Map();
  svg.addEventListener('pointerdown',e=>{svg.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);drag={x:e.clientX,y:e.clientY,vb:VB.slice(),d:null}});
@@ -198,6 +214,8 @@ function roofBuild(D,opts={}){
   function nodeFaces(n){const s=new Set();D.arcs.forEach(a=>{[0,1].forEach(k=>{if(Math.hypot(a.p[k][0]-n.p[0],a.p[k][1]-n.p[1])<0.05)a.faces.forEach(f=>s.add(f))})});return [...s]}
   const steps=[];
   steps.push({t:'Enunciado y datos',draw:S=>base(S),h:`<p>${D.enun}</p><ul>${D.datos.map(d=>`<li>${d}</li>`).join('')}</ul><p class="meta">Medidas tomadas del plano a escala 1:100 (1 mm de papel = 0,1 m). Las cotas resultantes pueden variar ±0,05 m respecto a una resolución a mano.</p>`});
+  steps.push({t:'Intervalo: cómo se mide',draw:S=>{base(S);const e=D.loops[0][0];const h=D.hz.find(q=>q.label===e.label&&Math.abs(q.z-D.hz[0].z)<1e-6)||D.hz[0];const M=lerp(e.P,e.Q,0.5);const d=sub(h.p[1],h.p[0]),u=nrm(d);const t=(M[0]-h.p[0][0])*u[0]+(M[1]-h.p[0][1])*u[1];const F=add(h.p[0],mul(u,t));S.pl(h.p,{c:'#7c3aed',w:1.6,dash:'5 3'});S.line(M,F,{c:'#7c3aed',w:2});S.dot(M,{fill:'#7c3aed'});S.dot(F,{fill:'#7c3aed'});S.text(add(lerp(M,F,0.5),[fs*1.1,fs*0.2]),(h.z===1?'i':h.z+'·i')+' = '+f2(len(sub(F,M)),2)+' m',{size:0.8,color:'#7c3aed',bold:true,anchor:'start'})},
+    h:`<p>La pendiente p dice cuánto sube el faldón por cada metro que se aleja del alero (en planta, perpendicular al alero). El <b>intervalo</b> es lo que hay que alejarse para subir 1 m:</p><div class="res">${interv}</div><ol><li>En el punto medio del alero se levanta una <b>perpendicular hacia el interior</b>.</li><li>Sobre ella se lleva el intervalo con la escala (1:100 → 1 m = 10 mm).</li><li>Por ese punto, <b>paralela al alero</b>: es la horizontal de cota ${f2(D.hz[0].z,1)}.</li></ol><div class="why">Cota de cualquier punto de un faldón: <b>z = cota del alero + d × p</b>, siendo d su distancia en planta al alero. Con esta regla se comprueban todos los nodos.</div>`});
   steps.push({t:'Intervalo y horizontales de cada faldón',draw:S=>{base(S);D.hz.forEach(h=>{S.pl(h.p,{c:ZC[(Math.round(h.z*2))%ZC.length],w:1.2,dash:'5 3'})});
       const zs=[...new Set(D.hz.map(h=>h.z))];zs.forEach((z,i)=>{const h=D.hz.find(q=>q.z===z);S.text(h.p[0],'cota '+f2(z,1),{size:0.65,color:ZC[(Math.round(z*2))%ZC.length],anchor:'start'})})},
     h:`<p>Cada faldón es un <b>plano que contiene su alero</b> y tiene la pendiente dada. Sus horizontales (curvas de nivel) son paralelas a la horizontal del alero y están separadas el <b>intervalo</b>:</p><div class="res">${interv}</div>
@@ -211,11 +229,28 @@ function roofBuild(D,opts={}){
       <ul><li><b>Vértice saliente</b> (convexo) → <b>limatesa</b> (divisoria de aguas, línea continua).</li><li><b>Vértice entrante</b> (cóncavo) y esquinas de patio → <b>limahoya</b> (recoge el agua, discontinua azul).</li>
       <li>Si los dos faldones tienen <b>igual pendiente y alero a la misma cota</b>, la lima es la <b>bisectriz</b> del ángulo en planta. Si las pendientes son distintas, se desvía hacia el faldón de menor pendiente.</li></ul>
       <p class="meta">Por ahora sólo interesa su dirección: se prolongan hasta que se corten con otra lima.</p>${legendLimas}`});
-  D.thresholds.forEach((zt,i)=>{const prev=i?D.thresholds[i-1]:-1;const nn=D.nodes.filter(n=>n.z>prev+1e-6&&n.z<=zt+1e-6).sort((a,b)=>a.z-b.z);
-    steps.push({t:`Resolución por orden de cota (hasta ${f2(zt)} m)`,draw:S=>{faces(S,0.0);base(S);limas(S,zt)},
-     h:`<p>Se avanza <b>de la cota más baja a la más alta</b>. Cuando dos limas se cortan, en ese punto concurren tres faldones: el faldón central <b>se cierra</b> y los otros dos pasan a ser contiguos, así que desde ese nodo sale una nueva lima (su intersección, que de nuevo pasa por los cortes de horizontales de igual cota).</p>
-      <p>Nodos que aparecen en este paso:</p><ul>${nn.slice(0,9).map(n=>`<li>cota <b>${f2(n.z)}</b> m · faldones ${nodeFaces(n).join(', ')}</li>`).join('')}${nn.length>9?'<li>…</li>':''}</ul>
-      <div class="why">Truco de examen: entre dos cortes posibles, <b>manda siempre el de menor cota</b>; el de mayor cota es "falso" porque uno de los faldones ya se ha cerrado antes.</div>${legendLimas}`})});
+  // ---- resolución nodo a nodo (orden de cota), con valores
+  const near=(p,q,t=0.06)=>Math.hypot(p[0]-q[0],p[1]-q[1])<t;
+  const EAV=[];D.loops.forEach(l=>l.forEach(e=>EAV.push(e)));
+  const ns=[...D.nodes].sort((x,y)=>x.z-y.z);const GR=[];ns.forEach(n=>{const g=GR[GR.length-1];if(g&&Math.abs(g[0].z-n.z)<0.03&&GR.length)g.push(n);else GR.push([n])});
+  const arcEnd=(a,n)=>near(a.p[0],n.p)?0:(near(a.p[1],n.p)?1:-1);
+  const lname=a=>`${a.type==='limahoya'?'limahoya':(a.type==='cumbrera'?'cumbrera':'limatesa')} ${a.faces.join('–')}`;
+  const distEave=(n,F)=>{let best=null;EAV.filter(e=>e.group===F&&Math.abs(e.z0-e.z1)<1e-6&&!(D.arc&&e.group==='3')).forEach(e=>{const d=sub(e.Q,e.P),L=len(d),u=mul(d,1/L);const t=(n.p[0]-e.P[0])*u[0]+(n.p[1]-e.P[1])*u[1];const foot=add(e.P,mul(u,t));const dd=len(sub(n.p,foot));if(!best||dd<best.d)best={d:dd,foot,e}});return best};
+  GR.forEach((G,gi)=>{const z=G[0].z;const zPrev=gi?GR[gi-1][0].z:-1;
+    const info=G.map(n=>{const inc=D.arcs.filter(a=>{const k=arcEnd(a,n);return k>=0&&a.z[1-k]<n.z-0.01&&a.type!=='tangencia'});const out=D.arcs.filter(a=>{const k=arcEnd(a,n);return k>=0&&a.z[1-k]>=n.z-0.01&&a.type!=='tangencia'});
+      const fin=new Set(inc.flatMap(a=>a.faces)),fout=new Set(out.flatMap(a=>a.faces));const closing=[...fin].filter(f=>!fout.has(f));const faces=nodeFaces(n);
+      let dist=null;for(const F of (closing.length?closing:faces).concat(faces)){dist=distEave(n,F);if(dist){dist.F=F;break}}
+      return {n,inc,out,closing,faces,dist}});
+    steps.push({t:`Nodo a cota ${f2(z)}${G.length>1?' (×'+G.length+')':''}`,draw:S=>{base(S);D.arcs.forEach(a=>{if(a.type==='tangencia')return;if(Math.max(a.z[0],a.z[1])<=zPrev+1e-6)S.line(a.p[0],a.p[1],Object.assign({},LIMA[a.type],{op:0.45}));else if(Math.min(a.z[0],a.z[1])<1e-3)S.line(a.p[0],a.p[1],{c:'#cbd5e1',w:1,dash:'2 3'})});
+        info.forEach(I=>{I.inc.forEach(a=>S.line(a.p[0],a.p[1],Object.assign({},LIMA[a.type],{c:'#ea580c',w:3})));
+          if(I.dist){S.line(I.n.p,I.dist.foot,{c:'#7c3aed',w:1.2,dash:'3 2'});S.text(add(lerp(I.n.p,I.dist.foot,0.5),[fs*0.4,0]),'d='+f2(I.dist.d),{size:0.62,color:'#7c3aed',bold:true,anchor:'start'})}
+          I.out.forEach(a=>{const k=arcEnd(a,I.n);const q=a.p[1-k];S.line(I.n.p,lerp(I.n.p,q,0.35),{c:'#15803d',w:2.2,dash:'6 3'})});
+          S.circ(I.n.p,fs*0.35,{c:'#b91c1c',w:2});S.dot(I.n.p,{fill:'#b91c1c'});S.text(add(I.n.p,[fs*0.5,-fs*0.7]),f2(I.n.z),{size:0.8,color:'#b91c1c',bold:true,anchor:'start'})})},
+      h:info.map(I=>`<p>${I.inc.length>=2?`Se cortan la <b>${lname(I.inc[0])}</b> y la <b>${lname(I.inc[1])}</b>`:(I.inc.length?`Llega la <b>${lname(I.inc[0])}</b>`:'Nodo')} → nodo a cota <b>${f2(I.n.z)} m</b>. Concurren los faldones <b>${I.faces.join(', ')}</b>.</p>`+
+        (I.closing.length?`<p>El faldón <b>${I.closing.join(', ')}</b> queda encerrado entre las dos limas: <b>se cierra</b> aquí.</p>`:(I.inc.length===1&&I.out.length>=2?`<p>La lima llega al faldón <b>${[...new Set(I.out.flatMap(a=>a.faces))].filter(f=>!I.inc[0].faces.includes(f)).join(', ')}</b> y ya no puede seguir: <b>se abre en dos limas</b> (una con cada uno de los faldones que traía).</p>`:''))+
+        (I.dist?`<div class="res">Cota: distancia en planta del nodo al alero del faldón ${I.dist.F}: d = ${f2(I.dist.d)} m → z = ${I.dist.e.z0?f2(I.dist.e.z0)+' + ':''}d × p = ${f2(I.dist.d)} × ${f2(I.dist.e.s,3)} = <b>${f2(I.dist.e.z0+I.dist.d*I.dist.e.s)} m</b></div>`:'')+
+        (I.out.length?`<p>Nueva lima (verde): <b>${I.out.map(lname).join('</b> y <b>')}</b>${I.out.some(a=>a.type==='cumbrera')?' (horizontal: los dos faldones son paralelos e igual de inclinados → cumbrera)':''}. Se traza uniendo el nodo con el corte de horizontales de igual cota de esos dos faldones (o como bisectriz si tienen igual pendiente).</p>`:'<p>No sale ninguna lima nueva: <b>punto más alto</b> de la cubierta.</p>')).join('<hr style="border:0;border-top:1px dashed #ddd">')+
+        `<p class="meta">Orden de dibujo: limas que llegan (naranja) → nodo → comprobación de cota (violeta) → nueva lima (verde).</p>`+(gi===0?`<div class="why">Regla de oro: se avanza siempre al <b>siguiente corte de menor cota</b>. Si dos limas parecen cortarse más arriba, ese corte es falso: antes se ha cerrado un faldón.</div>`:'')+legendLimas})});
   const topTxt=D.top.length>1?`la cumbrera (tramo horizontal) a cota <b>${f2(D.zmax)} m</b>`:`el punto más alto (cumbrera) a cota <b>${f2(D.zmax)} m</b>`;
   const cumb=D.arcs.filter(a=>a.type==='cumbrera'&&Math.abs(a.z[0]-D.zmax)<0.05);
   steps.push({t:'Cubierta resuelta y evacuación del agua',draw:S=>{faces(S,0.38);base(S,{cotas:true});limas(S,99,{nodes:false});cumb.forEach(a=>S.line(a.p[0],a.p[1],{c:'#c2410c',w:5}));
@@ -248,6 +283,15 @@ const ROOF_THEORY=`<h3>Fundamento</h3><p>Una cubierta en planos acotados es un c
 <li>Pendientes iguales y aleros a igual cota ⇒ lima = <b>bisectriz</b> en planta. Pendientes distintas ⇒ hay que usar horizontales (la lima se acerca al faldón más tendido).</li></ul>
 <h3>Método de resolución (orden)</h3><ol><li>Numerar faldones y calcular intervalos.</li><li>Trazar las limas desde todos los vértices.</li><li>Buscar el <b>primer corte (menor cota)</b> entre limas consecutivas: ahí se cierra un faldón.</li><li>Desde ese nodo, nueva lima = intersección de los dos faldones que ahora son vecinos.</li><li>Repetir hasta cerrar todos. Los tramos horizontales finales son cumbreras.</li></ol>
 <h3>Errores típicos</h3><ul><li>Unir cortes "lejanos" sin comprobar que el faldón intermedio sigue existiendo.</li><li>En patios: los faldones del patio vierten hacia el patio; sus esquinas generan limahoyas en el edificio.</li><li>Aleros inclinados (un vértice a +1): la horizontal de cota entera no es paralela al alero.</li><li>Superficie real: no confundir planta con verdadera magnitud (S = S<sub>H</sub>/cos α).</li></ul>`;
+
+function roof3d(D){const pts=[];D.loops.forEach(l=>l.forEach(e=>{pts.push([e.P,e.z0]);pts.push([e.Q,e.z1])}));D.nodes.forEach(n=>pts.push([n.p,n.z]));D.arcs.forEach(a=>{pts.push([a.p[0],a.z[0]]);pts.push([a.p[1],a.z[1]])});(D.arc||[]).forEach(p=>pts.push([p,0]));
+  const zAt=p=>{let b=null,bd=1e9;pts.forEach(([q,z])=>{const d=Math.hypot(p[0]-q[0],p[1]-q[1]);if(d<bd){bd=d;b=z}});return b||0};
+  const k=1;const P3=(p,z)=>[p[0],p[1],z*k];
+  const quads=[];D.faces.forEach(F=>F.polys.forEach(poly=>quads.push({p:poly.map(p=>P3(p,zAt(p))),color:F.color,op:0.75})));
+  const xs=D.faces.flatMap(F=>F.polys.flat().map(p=>p[0])),ys=D.faces.flatMap(F=>F.polys.flat().map(p=>p[1]));const x0=Math.min(...xs)-1,x1=Math.max(...xs)+1,y0=Math.min(...ys)-1,y1=Math.max(...ys)+1;
+  const planes=[];for(let z=1;z<D.zmax;z++)planes.push([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]]);
+  const seg=[];D.arcs.forEach(a=>{if(a.type!=='tangencia')seg.push(...P3(a.p[0],a.z[0]),...P3(a.p[1],a.z[1]))});
+  return {meshes:[],quads,planes,seg,labels:['faldones','horizontales de cota entera','limas y cumbrera']}}
 
 // ---------- Otros ejercicios de planos acotados
 const P8=DATA.p8, TOPO=DATA.topo, N2=DATA.n2;
@@ -548,9 +592,53 @@ INTRO.axo=`<div class="blockintro"><p><b>Bloque 4 · Axonométrico.</b> Triángu
 
 INTRO.acot=INTRO.acot||`<div class="blockintro"><p><b>Bloque 3 · Sistema de planos acotados.</b> Prioridad: para este jueves. Empieza por las cubiertas (P9 y exámenes), sigue con P8 y el topográfico, y termina con los dos ejercicios NUEVOS tipo examen (1 h cada uno).</p></div>`;
 try{const h=location.hash.slice(1);const e=EXS.find(x=>x.id===h);if(e){cur.block=e.block;cur.ex=e.id}}catch(_){}
+EXS.forEach(e=>{if(e.block==='acot'&&DATA.roofs[e.id])e.view3d=()=>roof3d(DATA.roofs[e.id])});
 go();
 
 
+</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script><script type="module">import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {LineSegments2} from 'three/addons/lines/LineSegments2.js';
+import {LineSegmentsGeometry} from 'three/addons/lines/LineSegmentsGeometry.js';
+import {LineMaterial} from 'three/addons/lines/LineMaterial.js';
+let R=null,scene,cam,ctl,raf=null,host=null,groups={},fatMats=[];
+// coordenadas del ejercicio (x a lo largo de LT, y alejamiento, z cota) -> three (X=x, Y=z, Z=y)
+const T=(x,y,z)=>[x,z,y];
+function stop(){if(raf)cancelAnimationFrame(raf);raf=null;if(R){R.dispose();R.domElement.remove();R=null}}
+function fat(arr,color,w){const g=new LineSegmentsGeometry();const p=[];for(let i=0;i<arr.length;i+=3)p.push(...T(arr[i],arr[i+1],arr[i+2]));g.setPositions(p);const m=new LineMaterial({color,linewidth:w,depthTest:false,transparent:true});m.resolution.set(host.clientWidth,host.clientHeight);fatMats.push(m);const l=new LineSegments2(g,m);l.renderOrder=10;return l}
+function tri(P){if(P.length<4){const r=[];for(let i=1;i<P.length-1;i++)r.push(0,i,i+1);return r}
+  const a=P[0],b=P[1],c=P[2];let n=[0,0,0];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];n[0]+=(p[1]-q[1])*(p[2]+q[2]);n[1]+=(p[2]-q[2])*(p[0]+q[0]);n[2]+=(p[0]-q[0])*(p[1]+q[1])}
+  const ax=n.map(Math.abs);const drop=ax.indexOf(Math.max(...ax));const k=[0,1,2].filter(i=>i!==drop);let pp=P;if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1],P[0][2]-P[P.length-1][2])<1e-6)pp=P.slice(0,-1);
+  const c2=pp.map(p=>new THREE.Vector2(p[k[0]],p[k[1]]));const f=THREE.ShapeUtils.triangulateShape(c2,[]);return f.flat()}
+window.V3D={show(el,spec){stop();host=el;fatMats=[];
+  try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){el.innerHTML='<p style="padding:20px">Este navegador no permite gráficos 3D.</p>';return}
+  R.setPixelRatio(Math.min(devicePixelRatio||1,2));el.appendChild(R.domElement);
+  scene=new THREE.Scene();scene.background=new THREE.Color('#fffdf8');
+  cam=new THREE.PerspectiveCamera(35,1,0.1,5000);
+  scene.add(new THREE.HemisphereLight(0xffffff,0x8a8a8a,0.9));const sun=new THREE.DirectionalLight(0xffffff,0.8);sun.position.set(-1,2,1.5);scene.add(sun);
+  const box=new THREE.Box3();groups={cuerpos:new THREE.Group(),planos:new THREE.Group(),contorno:new THREE.Group()};Object.values(groups).forEach(g=>scene.add(g));
+  (spec.meshes||[]).forEach(m=>{const g=new THREE.BufferGeometry();const v=[];for(let i=0;i<m.v.length;i+=3)v.push(...T(m.v[i],m.v[i+1],m.v[i+2]));g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(m.f);g.computeVertexNormals();
+    const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:m.color,transparent:true,opacity:0.38,side:THREE.DoubleSide,depthWrite:false,roughness:0.7}));groups.cuerpos.add(mesh);
+    groups.cuerpos.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),new THREE.LineBasicMaterial({color:0x334155,transparent:true,opacity:0.6})));g.computeBoundingBox();box.union(g.boundingBox)});
+  (spec.quads||[]).forEach(q=>{const pts=q.p.map(p=>new THREE.Vector3(...T(...p)));const g=new THREE.BufferGeometry().setFromPoints(pts);g.setIndex(tri(q.p));g.computeVertexNormals();
+    groups.cuerpos.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:q.color,transparent:true,opacity:q.op??0.35,side:THREE.DoubleSide,depthWrite:false})));
+    groups.cuerpos.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x334155})));g.computeBoundingBox();box.union(g.boundingBox)});
+  (spec.planes||[]).forEach(q=>{const pts=q.map(p=>new THREE.Vector3(...T(...p)));const g=new THREE.BufferGeometry().setFromPoints(pts);const idx=[];for(let i=1;i<pts.length-1;i++)idx.push(0,i,i+1);g.setIndex(idx);
+    groups.planos.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.1,side:THREE.DoubleSide,depthWrite:false})));
+    groups.planos.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.5})))});
+  (spec.lines||[]).forEach(l=>groups.planos.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...T(l[0],l[1],l[2])),new THREE.Vector3(...T(l[3],l[4],l[5]))]),new THREE.LineBasicMaterial({color:0x1d4ed8}))));
+  if(spec.seg&&spec.seg.length)groups.contorno.add(fat(spec.seg,spec.segColor||0x15803d,5));
+  // plano horizontal de proyección (rejilla) y LT
+  const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());const size=Math.max(s.x,s.y,s.z);
+  if(!spec.noGround){const grid=new THREE.GridHelper(size*1.6,16,0xcbd5e1,0xe2e8f0);grid.position.set(c.x,box.min.y,c.z);scene.add(grid)}
+  cam.position.set(c.x+size*1.1,c.y+size*0.9,c.z+size*1.6);ctl=new OrbitControls(cam,R.domElement);ctl.target.copy(c);ctl.enableDamping=true;
+  const fit=()=>{const w=el.clientWidth,h=el.clientHeight;R.setSize(w,h,false);cam.aspect=w/Math.max(h,1);cam.updateProjectionMatrix();fatMats.forEach(m=>m.resolution.set(w,h))};fit();
+  new ResizeObserver(fit).observe(el);
+  const loop=()=>{raf=requestAnimationFrame(loop);ctl.update();R.render(scene,cam)};loop()},
+  stop,
+  toggle(name,on){if(groups[name])groups[name].visible=on}};
+window.dispatchEvent(new Event('v3d-ready'));
 </script>
 </body>
 </html>
