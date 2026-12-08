@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=5">
 <title>Clase · Intersección de cuerpos</title>
-<style>
+<style>.ins{background:#fff7ed;border-left:4px solid #ea580c;padding:8px 10px 6px;margin:10px 0;border-radius:6px;font-size:.95em}.ins ol{margin:6px 0 2px 18px;padding:0}.ins li{margin:3px 0}
 :root{--bg:#f6f4ef;--card:#fff;--ink:#1d2433;--mute:#667085;--line:#e4e0d6;--acc:#c2410c;--acc2:#0f766e;--blue:#1d4ed8}
 *{box-sizing:border-box}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink)}
@@ -65,7 +65,7 @@ table.t td,table.t th{border:1px solid var(--line);padding:3px 7px;text-align:le
 .blockintro p{margin:4px 0;font-size:14px;line-height:1.5}
 </style>
 </head>
-<body>
+<body><a href="index.html" style="position:fixed;right:10px;bottom:84px;z-index:50;background:#1f2937;color:#fff;text-decoration:none;font:600 14px -apple-system,Segoe UI,Roboto,sans-serif;padding:9px 13px;border-radius:20px;box-shadow:0 2px 8px rgba(0,0,0,.25)">⌂ Inicio</a>
 <header>
 <h1>Clase · Intersección de planos y de cuerpos<small>Diédrico y planos acotados · 1º Ing. Mecánica · paso a paso</small></h1>
 <div class="tabs" id="tabs"></div>
@@ -75,7 +75,7 @@ table.t td,table.t th{border:1px solid var(--line);padding:3px 7px;text-align:le
   <div class="exlist" id="exlist"></div>
   <div class="grid" id="main">
     <div class="card"><div class="svgbox" id="svgbox"><svg id="svg" xmlns="http://www.w3.org/2000/svg"></svg>
-      <div id="v3d" hidden></div><div id="v3dbar" hidden><label><input type="checkbox" data-g="cuerpos" checked> cuerpos</label><label><input type="checkbox" data-g="planos" checked> planos auxiliares</label><label><input type="checkbox" data-g="contorno" checked> contorno solución</label><span>arrastra para girar · pellizca/rueda para acercar</span></div>
+      <div id="v3d" hidden></div><div id="v3dbar" hidden><label><input type="checkbox" data-g="cuerpos" checked> <span>cuerpos</span></label><label><input type="checkbox" data-g="planos" checked> <span>planos auxiliares</span></label><label><input type="checkbox" data-g="contorno" checked> <span>contorno solución</span></label><span>arrastra para girar · pellizca/rueda para acercar</span></div>
       <div class="zoom"><button id="b3d" title="Vista 3D" style="font-size:12px;font-weight:700">3D</button><button id="zin">+</button><button id="zout">−</button><button id="zfit">⤢</button></div></div></div>
     <div class="card panel" id="panel"></div>
   </div>
@@ -150,7 +150,7 @@ function sync3D(){const ex=EXS.find(e=>e.id===cur.ex);const b=document.getElemen
   if(!(ex&&ex.view3d))MODE3D=false;b.classList.toggle('on',MODE3D);
   const svg=document.getElementById('svg'),v=document.getElementById('v3d'),bar=document.getElementById('v3dbar');
   svg.style.display=MODE3D?'none':'';v.hidden=!MODE3D;bar.hidden=!MODE3D;['zin','zout','zfit'].forEach(i=>document.getElementById(i).style.display=MODE3D?'none':'');
-  if(MODE3D){const go3=()=>{if(v.dataset.ex!==ex.id){v.dataset.ex=ex.id;window.V3D.show(v,ex.view3d());bar.querySelectorAll('input').forEach(c=>c.checked=true)}};
+  if(MODE3D){const go3=()=>{if(v.dataset.ex!==ex.id){v.dataset.ex=ex.id;const sp=ex.view3d();window.V3D.show(v,sp);const lb=sp.labels||['cuerpos','planos auxiliares','contorno solución'];bar.querySelectorAll('label').forEach((l,i)=>{const sEl=l.querySelector('span');if(sEl)sEl.textContent=lb[i]});bar.querySelectorAll('input').forEach(c=>c.checked=true)}};
     if(window.V3D)go3();else{v.innerHTML='<p style="padding:20px">Cargando visor 3D…</p>';window.addEventListener('v3d-ready',()=>{v.innerHTML='';go3()},{once:true})}}
   else if(window.V3D&&v.dataset.ex){window.V3D.stop();v.dataset.ex=''}}
 function draw(){const B=cur.built,ex=EXS.find(e=>e.id===cur.ex),st=B.steps[cur.step];
@@ -207,6 +207,7 @@ function bodiesD1(S,light){const D=I.d1;const col=light?'#9ca3af':'#111';const C
 function levelD1(S,L,full=true){const D=I.d1;S.line([10,-L.z],[110,-L.z],{c:CP,w:1.2,dash:'6 3'});S.text([112,-L.z],'z='+L.z,{size:0.6,color:CP,anchor:'start'});
   if(full){S.pl(circ(D.C1,L.rc),{c:CP,w:1});}
   L.pts.forEach(p=>{S.dot(p,{fill:CG});const q=[p[0],-L.z];S.line(p,q,{c:CG,w:0.5,dash:'2 3'});S.dot(q,{fill:CG})})}
+
 // ---------- Etiquetas comunes (terminología de la asignatura)
 const PASOS_MET=`<div class="why"><b>Metodología recomendada:</b> 1. Obtener información previa · 2. Posibilidad de simplificar el problema · 3. Aplicar el método de resolución más adecuado · 4. Representación del contorno solución (unión de puntos).</div>`;
 
@@ -580,6 +581,59 @@ EXS.push({id:'pl3',block:'pla',title:'P3 · Plano proyectante',sub:'Posición fa
 EXS.push({id:'pl4',block:'pla',title:'P4 · Triángulo ∩ plano',sub:'Planos auxiliares · visibilidad',src:'Ejemplo resuelto · intersección de planos',build:pl4Build,view3d:()=>q3base(PLN.pl4.q3)});
 INTRO.pla=`<div class="blockintro"><p><b>Intersección de planos</b> (lo que el profesor ha dicho que caerá). Cuatro casos de menos a más: por trazas, con plano auxiliar cuando las trazas se salen del papel, con un plano proyectante y un triángulo cortado por un plano con visibilidad. Misma metodología en 4 pasos que en cuerpos. Cada caso tiene vista <b>3D</b>.</p></div>`;
 
+// ===== Clase: elección del método y planos límite en todos los ejercicios =====
+const LINS=a=>`<div class="ins"><b>✏️ Con los instrumentos</b><ol>${a.map(s=>`<li>${s}</li>`).join('')}</ol></div>`;
+const LWHY=s=>`<div class="why"><b>Por qué</b> ${s}</div>`;
+const LRES=s=>`<div class="res">${s}</div>`;
+const FAMILIAS=`<table class="t"><tr><th>Cuerpos</th><th>Familia de planos auxiliares</th></tr><tr><td>prisma/cilindro (dirección d) + pirámide/cono (vértice V)</td><td>planos por V paralelos a d</td></tr><tr><td>pirámide/cono + pirámide/cono</td><td>planos que contienen la recta que une los vértices</td></tr><tr><td>prisma/cilindro + prisma/cilindro</td><td>planos paralelos a las dos direcciones</td></tr><tr><td>con esfera o cuerpos de revolución de ejes paralelos</td><td>planos perpendiculares a los ejes (circunferencias)</td></tr></table>`;
+const OR=(c,o)=>'#c2410c',BLU='#1d4ed8',GRN='#15803d',PUR='#7c3aed';
+function insertAfter(steps,title,extra){let i=steps.findIndex(s=>s.t.startsWith(title));if(i<0)i=1;steps.splice(i+1,0,...extra);return steps}
+const angDeg=(p,q)=>Math.atan2(q[1]-p[1],q[0]-p[0])*180/Math.PI;
+function tangPts(P,O,r){const d=Math.hypot(O[0]-P[0],O[1]-P[1]);const a=Math.atan2(O[1]-P[1],O[0]-P[0]),b=Math.asin(r/d);const L=Math.sqrt(d*d-r*r);return [a+b,a-b].map(t=>[P[0]+L*Math.cos(t),P[1]+L*Math.sin(t)])}
+
+// ---------- Ej 2 · Cono + cilindro (d1) ----------
+(function(){const orig=d1Build;d1Build=function(){const b=orig();const D=I.d1;const O=D.C1,R=D.R1,H=D.H1,C=D.C2,r=D.r2;const d=Math.hypot(C[0]-O[0],C[1]-O[1]);const zT=H*(1-(d-r)/R);const base=b.steps[0].draw;
+  const ex=[{t:'3º Elección del método: qué familia de planos',draw:S=>{base(S);[10,25,40].forEach(z=>S.line([12,-z],[118,-z],{c:PUR,w:1,dash:'6 3'}));S.pl(circ(O,R*(1-25/H)),{c:PUR,w:1});S.pl(circ(C,r),{c:PUR,w:1})},
+    h:`<p>Primero se elige la <b>familia</b> de planos auxiliares: la que corte a <b>los dos cuerpos</b> según líneas sencillas.</p>${FAMILIAS}<p>Aquí los dos cuerpos son de <b>revolución con ejes verticales</b> → <b>planos horizontales</b>: cortan al cono y al cilindro en <b>circunferencias</b> que en planta se ven en verdadera magnitud y se trazan con el compás.</p>${LWHY('La otra familia posible (planos verticales por V, que contienen el eje del cono) cortaría al cono en dos generatrices y al cilindro en dos generatrices: también sirve, pero los puntos se cruzan con ángulos muy agudos. Con horizontales todo es compás y referencias verticales.')}`},
+   {t:'Planos límite y tipo de intersección',draw:S=>{base(S);[[0,'z = 0 (base)'],[zT,'z = '+f1(zT)+' (tangente)']].forEach(([z,t])=>{S.line([12,-z],[118,-z],{c:'#c2410c',w:1.4,dash:'8 3'});S.text([119,-z],t,{size:0.6,color:'#c2410c',anchor:'start'})});
+     const rr=d-r;S.pl(circ(O,rr),{c:'#c2410c',w:1.2});const u=nrm(sub(C,O));S.dot(add(O,mul(u,rr)),{fill:'#b91c1c'});S.line(O,add(O,mul(u,rr)),{c:'#b91c1c',w:1.2});S.text(add(O,mul(u,rr/2)),f1(rr),{size:0.7,color:'#b91c1c',bold:true});
+     [O[0]-rr,O[0]+rr].forEach(x=>S.dot([x,-zT],{fill:'#b91c1c'}));S.pl(circ(O,R),{c:BLU,w:1.6});S.pl(circ(C,r),{c:BLU,w:1.6})},
+    h:`<p>Con planos horizontales los planos límite son <b>cotas</b>: la más baja y la más alta a las que la circunferencia del cono y la del cilindro todavía tienen puntos comunes.</p>${LINS(['<b>Límite inferior</b>: la base común, z = 0. En planta compara las dos bases: la circunferencia del cilindro (r = 16) <b>se sale</b> de la del cono (R = 35), porque d + r = '+f1(d+r)+' > 35.','<b>Límite superior</b>: la circunferencia del cono se va cerrando al subir; el último plano útil es aquel en que <b>toca</b> a la del cilindro por el punto más cercano. Mide en planta O₁C₁ = '+f1(d)+' y réstale r: radio = '+f1(d-r)+' (rojo).','Lleva ese radio al alzado: busca a qué cota la generatriz de contorno del cono está a '+f1(d-r)+' mm del eje (paralela a la LT por ahí) → z = 75·(1 − '+f1(d-r)+'/35) = <b>'+f1(zT)+'</b>. Es el punto más alto T.'])}${LRES('El cilindro está solo <b>en parte</b> dentro del cono (su base se sale de la del cono) → <b>MORDEDURA</b>: un único contorno, que se cierra por la base común entre z = 0 y z = '+f1(zT)+'.')}${LWHY('Fuera de esas cotas los planos horizontales cortan a los dos cuerpos pero las circunferencias no se cruzan: no hay puntos. Por eso basta con barrer planos entre 0 y '+f1(zT)+'.')}`}];
+  insertAfter(b.steps,'2º Simplificación',ex);return b}})();
+
+// ---------- Ej 3 · Esfera + cono (d2) ----------
+(function(){const orig=d2Build;d2Build=function(){const b=orig();const D=I.d2;const S0=D.S,Rs=D.Rs,C=D.C3,R=D.R3,H=D.H3;const [z1,z2]=D.zlims;const base=b.steps[0].draw;
+  const rs=z=>Math.sqrt(Math.max(Rs*Rs-(z-S0[2])**2,0)),rc=z=>R*(1-z/H);
+  const ex=[{t:'3º Elección del método: qué familia de planos',draw:S=>{base(S);[14,30,40].forEach(z=>S.line([10,-z],[120,-z],{c:PUR,w:1,dash:'6 3'}));S.pl(circ([S0[0],S0[1]],rs(30)),{c:PUR,w:1});S.pl(circ(C,rc(30)),{c:PUR,w:1})},
+    h:`${FAMILIAS}<p>Con una <b>esfera</b> solo valen planos que la corten en circunferencias fáciles de dibujar. Como el cono tiene el <b>eje vertical</b>, los <b>planos horizontales</b> cortan a los dos en <b>circunferencias</b> que se ven en verdadera magnitud en planta.</p>${LINS(['Para cada plano z: en alzado mide el radio de la esfera (distancia del eje vertical de la esfera a su contorno a esa cota) y el del cono (del eje a la generatriz de contorno).','En planta: compás con centro S₁ y centro C₁ con esos radios. Los cortes son puntos de la intersección.'])}${LWHY('Los dos ejes están en el mismo plano frontal (alejamiento '+S0[1]+'): es un <b>plano de simetría</b>. Por eso los puntos más alto y más bajo están en el alzado, sobre los contornos.')}`},
+   {t:'Planos límite y tipo de intersección',draw:S=>{base(S);[z1,z2].forEach(z=>{S.line([10,-z],[120,-z],{c:'#c2410c',w:1.4,dash:'8 3'});S.text([121,-z],'z = '+f1(z),{size:0.6,color:'#c2410c',anchor:'start'});const x=S0[0]+rs(z);S.dot([x,-z],{fill:'#b91c1c'});S.pl(circ([S0[0],S0[1]],rs(z)),{c:'#c2410c',w:1});S.pl(circ(C,rc(z)),{c:'#c2410c',w:1,dash:'3 2'})})},
+    h:`${LINS(['En el <b>alzado</b>, marca donde la circunferencia de contorno de la esfera corta a la <b>generatriz de contorno izquierda</b> del cono: dos puntos, a cotas <b>'+f1(z1)+'</b> y <b>'+f1(z2)+'</b>.','Traza por ellos paralelas a la LT (naranja): son los <b>planos límite</b>. Por debajo y por encima, las circunferencias de esfera y cono ya no se tocan.','Compruébalo en planta: a esas cotas las dos circunferencias son <b>tangentes</b> (radio esfera + radio cono = distancia entre ejes, '+f1(C[0]-S0[0])+').'])}${LRES('Ni la esfera está entera dentro del cono ni al revés: sus zonas se solapan en parte → <b>MORDEDURA</b>, un contorno cerrado (curva alabeada) entre z = '+f1(z1)+' y z = '+f1(z2)+'.')}${LWHY('Los puntos extremos están en el plano de simetría (frontal por los dos ejes), y ese plano se ve en el alzado como los contornos: por eso se leen directamente donde se cortan los contornos.')}`}];
+  insertAfter(b.steps,'1º y 2º',ex);return b}})();
+
+// ---------- Ej 1 · Pirámide + prisma (d3) ----------
+(function(){const orig=d3Build;d3Build=function(){const b=orig();const D=I.d3;const V1=[D.V[0],D.V[1]];const T=D.tri;const base=b.steps[0].draw;
+  const a=T.map(p=>angDeg(V1,p));
+  const ex=[{t:'3º Elección del método: qué familia de planos',draw:S=>{base(S);T.forEach(p=>S.line(V1,add(V1,mul(sub(p,V1),1.4)),{c:PUR,w:1,dash:'6 3'}))},
+    h:`${FAMILIAS}<p>Prisma con aristas <b>verticales</b> + pirámide de vértice V → <b>planos verticales que pasan por V</b> (en planta, rectas por V₁). Cada uno corta a la pirámide en dos rectas por V y al prisma en rectas verticales: solo rectas.</p><p>En la práctica casi no hace falta barrer: las caras del prisma son <b>proyectantes horizontales</b> (planta directa) y basta con hallar dónde cada arista de un cuerpo atraviesa al otro (Método 1).</p>${LWHY('Es la familia que contiene a la vez la dirección de las aristas del prisma y el vértice de la pirámide: por eso todas las secciones son rectas.')}`},
+   {t:'Planos límite y tipo de intersección',draw:S=>{base(S);[T[0],T[2]].forEach(p=>S.line(V1,add(V1,mul(sub(p,V1),1.5)),{c:'#c2410c',w:1.6,dash:'8 3'}));S.line(V1,add(V1,mul(sub(T[1],V1),1.2)),{c:PUR,w:0.8,dash:'3 2'});S.dot(V1,{fill:'#111'})},
+    h:`${LINS(['En planta une V₁ con los tres vértices del triángulo del prisma. Las rectas extremas (las que dejan todo el triángulo a un lado) son V₁–('+T[0]+') y V₁–('+T[2]+'): planos límite del prisma (naranja), a '+f1(a[0])+'° y '+f1(a[2])+'°.','La pirámide no tiene planos límite en planta: V₁ está dentro de su base, así que <b>todos</b> los planos por V la cortan.','Mira además la <b>base común</b> (PH): el triángulo del prisma se sale del cuadrado de la pirámide por el vértice ('+T[1]+').'])}${LRES('Las aristas del prisma que están dentro de la base de la pirámide la atraviesan (cotas 40 y 18,7); la que está fuera, no. El prisma entra en la pirámide <b>en parte</b> → <b>MORDEDURA</b>: un contorno de líneas rectas que se cierra por la base común.')}${LWHY('Cuando los dos cuerpos se apoyan en el mismo plano, además del abanico de planos hay que mirar la base: la curva puede terminar en ella.')}`}];
+  insertAfter(b.steps,'1º Información',ex);return b}})();
+
+// ---------- Ej 4 · Prisma oblicuo + cono (d4) ----------
+(function(){const orig=d4Build;d4Build=function(){const b=orig();const D=I.d4;const O=D.O,R=D.R,T=[D.T[0],D.T[1]];const base=b.steps[0].draw;const Hs=['A','B','C'].map(k=>D.edges[k].H);
+  const tg=tangPts(T,O,R);const clipx=(p,q,x0)=>{const t=(x0-p[0])/(q[0]-p[0]);return [x0,p[1]+t*(q[1]-p[1])]};
+  const aH=Hs.map(h=>angDeg(T,h)),aT=tg.map(p=>angDeg(T,p));
+  const ex=[{t:'Planos límite y tipo de intersección',draw:S=>{base(S);const X0=20;Hs.forEach((h,i)=>{const p=clipx(T,h,X0);S.line(p,add(h,mul(nrm(sub(h,T)),90)),{c:'#c2410c',w:1.4,dash:'8 3'});S.dot([h[0],h[1]],{fill:'#c2410c'});S.text(add([h[0],h[1]],[-4,-1]),'H'+'ABC'[i],{size:0.6,color:'#c2410c',bold:true})});
+     tg.forEach(q=>{const p=clipx(T,q,X0);S.line(p,add(q,mul(nrm(sub(q,T)),8)),{c:BLU,w:1.6});S.dot(q,{fill:BLU})});S.text([X0,4],'← hacia T (x = '+f1(T[0])+')',{size:0.6,color:'#111',anchor:'start'})},
+    h:`<p>Familia: <b>planos por V paralelos a las aristas</b> del prisma. Todos contienen la recta por V paralela a las aristas, cuya traza horizontal es <b>T</b> (x = ${f1(T[0])}, fuera del dibujo a la izquierda). En planta, sus trazas horizontales son <b>rectas por T</b>.</p>${LINS(['<b>Prisma</b>: une T con la traza horizontal de cada arista (H_A, H_B, H_C): planos por cada arista (naranja), a '+aH.map(f1).join('°, ')+'°.','<b>Cono</b>: desde T traza las dos <b>tangentes</b> a la circunferencia de la base (punto medio de TO₁, arco de radio la mitad, cortes = puntos de tangencia): '+aT.map(f1).join('° y ')+'° (azul).','Compara los abanicos: las tres rectas del prisma quedan <b>entre</b> las dos tangentes del cono.'])}${LRES('Todas las aristas del prisma cortan al cono (dos puntos cada una) → el prisma atraviesa el cono entero → <b>PENETRACIÓN</b>: dos contornos (entrada y salida), formados por arcos de cónica, uno por cara.')}${LWHY('Un plano por una arista que queda dentro del abanico del cono corta al cono en dos generatrices: la arista entra y sale. Si las tres aristas entran y salen, el prisma pasa de lado a lado.')}`}];
+  insertAfter(b.steps,'2º y 3º',ex);return b}})();
+
+// ---------- Ej 5 · Cono + plano (a1) ----------
+(function(){const orig=a1Build;a1Build=function(){const b=orig();const D=I.a1;const base=b.steps[0].draw;
+  const ex=[{t:'Método y planos límite (acotados)',draw:S=>{base(S);[D.low,D.high].forEach(q=>{S.dot(q.p,{fill:'#b91c1c'});S.text(add(q.p,[0.6,-0.8]),'('+f1(q.z)+')',{size:0.8,color:'#b91c1c',bold:true,anchor:'start'})});S.line([D.V[0]-14,D.V[1]],[D.V[0]+10,D.V[1]],{c:'#c2410c',w:1.2,dash:'6 3'})},
+    h:`<p><b>Familia</b>: en acotados casi siempre <b>planos horizontales de cota entera</b>: cortan al cono en circunferencias (sus horizontales) y al plano en rectas (sus horizontales). Cada pareja de igual cota da dos puntos.</p>${LINS(['La recta de máxima pendiente del plano que pasa por V (naranja) es la línea de <b>simetría</b> de la curva: en ella están el punto más bajo y el más alto.','Sobre ella, gradúa el cono y el plano y busca dónde coinciden las cotas: punto más bajo <b>('+f1(D.low.z)+')</b> y más alto <b>('+f1(D.high.z)+')</b> (rojo). Son los «planos límite»: fuera de esas cotas la horizontal del plano no corta a la circunferencia del cono.'])}${LRES('Pendiente del plano ('+D.pp+') menor que la del cono ('+D.pc+') → el plano corta a todas las generatrices → la sección es una <b>elipse</b> (curva cerrada) entre las cotas '+f1(D.low.z)+' y '+f1(D.high.z)+'.')}${LWHY('Igual que en diédrico, el tipo de cónica depende de comparar pendientes: plano menos inclinado que las generatrices → elipse; igual → parábola; más → hipérbola.')}`}];
+  insertAfter(b.steps,'Datos',ex);return b}})();
+
 EXS.push({id:'teo',block:'teo',title:'Teoría y metodología',sub:'Según los apuntes de la asignatura',src:'Clase: intersección de cuerpos',build:teoBuild});
 EXS.push({id:'cd3',block:'die',title:'Ej 1 · Pirámide + prisma',sub:'Líneas · Método 2 + Método 1',src:'Ejemplo resuelto · diédrico',build:d3Build});
 EXS.push({id:'cd1',block:'die',title:'Ej 2 · Cono + cilindro',sub:'Curva alabeada · Método 2 + 3',src:'Ejemplo resuelto · diédrico',build:d1Build});
@@ -598,6 +652,7 @@ INTRO.pra=`<div class="blockintro"><p>Práctica 6 y examen de enero 2024, con pi
 
 EXS.forEach(e=>{if(DATA.i3d&&DATA.i3d[e.id])e.view3d=()=>DATA.i3d[e.id]});
 
+
 go();
 
 </script>
@@ -611,6 +666,10 @@ let R=null,scene,cam,ctl,raf=null,host=null,groups={},fatMats=[];
 const T=(x,y,z)=>[x,z,y];
 function stop(){if(raf)cancelAnimationFrame(raf);raf=null;if(R){R.dispose();R.domElement.remove();R=null}}
 function fat(arr,color,w){const g=new LineSegmentsGeometry();const p=[];for(let i=0;i<arr.length;i+=3)p.push(...T(arr[i],arr[i+1],arr[i+2]));g.setPositions(p);const m=new LineMaterial({color,linewidth:w,depthTest:false,transparent:true});m.resolution.set(host.clientWidth,host.clientHeight);fatMats.push(m);const l=new LineSegments2(g,m);l.renderOrder=10;return l}
+function tri(P){if(P.length<4){const r=[];for(let i=1;i<P.length-1;i++)r.push(0,i,i+1);return r}
+  const a=P[0],b=P[1],c=P[2];let n=[0,0,0];for(let i=0;i<P.length;i++){const p=P[i],q=P[(i+1)%P.length];n[0]+=(p[1]-q[1])*(p[2]+q[2]);n[1]+=(p[2]-q[2])*(p[0]+q[0]);n[2]+=(p[0]-q[0])*(p[1]+q[1])}
+  const ax=n.map(Math.abs);const drop=ax.indexOf(Math.max(...ax));const k=[0,1,2].filter(i=>i!==drop);let pp=P;if(Math.hypot(P[0][0]-P[P.length-1][0],P[0][1]-P[P.length-1][1],P[0][2]-P[P.length-1][2])<1e-6)pp=P.slice(0,-1);
+  const c2=pp.map(p=>new THREE.Vector2(p[k[0]],p[k[1]]));const f=THREE.ShapeUtils.triangulateShape(c2,[]);return f.flat()}
 window.V3D={show(el,spec){stop();host=el;fatMats=[];
   try{R=new THREE.WebGLRenderer({antialias:true,alpha:true})}catch(e){el.innerHTML='<p style="padding:20px">Este navegador no permite gráficos 3D.</p>';return}
   R.setPixelRatio(Math.min(devicePixelRatio||1,2));el.appendChild(R.domElement);
@@ -621,14 +680,14 @@ window.V3D={show(el,spec){stop();host=el;fatMats=[];
   (spec.meshes||[]).forEach(m=>{const g=new THREE.BufferGeometry();const v=[];for(let i=0;i<m.v.length;i+=3)v.push(...T(m.v[i],m.v[i+1],m.v[i+2]));g.setAttribute('position',new THREE.Float32BufferAttribute(v,3));g.setIndex(m.f);g.computeVertexNormals();
     const mesh=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:m.color,transparent:true,opacity:0.38,side:THREE.DoubleSide,depthWrite:false,roughness:0.7}));groups.cuerpos.add(mesh);
     groups.cuerpos.add(new THREE.LineSegments(new THREE.EdgesGeometry(g,25),new THREE.LineBasicMaterial({color:0x334155,transparent:true,opacity:0.6})));g.computeBoundingBox();box.union(g.boundingBox)});
-  (spec.quads||[]).forEach(q=>{const pts=q.p.map(p=>new THREE.Vector3(...T(...p)));const g=new THREE.BufferGeometry().setFromPoints(pts);const idx=[];for(let i=1;i<pts.length-1;i++)idx.push(0,i,i+1);g.setIndex(idx);g.computeVertexNormals();
+  (spec.quads||[]).forEach(q=>{const pts=q.p.map(p=>new THREE.Vector3(...T(...p)));const g=new THREE.BufferGeometry().setFromPoints(pts);g.setIndex(tri(q.p));g.computeVertexNormals();
     groups.cuerpos.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:q.color,transparent:true,opacity:q.op??0.35,side:THREE.DoubleSide,depthWrite:false})));
     groups.cuerpos.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x334155})));g.computeBoundingBox();box.union(g.boundingBox)});
   (spec.planes||[]).forEach(q=>{const pts=q.map(p=>new THREE.Vector3(...T(...p)));const g=new THREE.BufferGeometry().setFromPoints(pts);const idx=[];for(let i=1;i<pts.length-1;i++)idx.push(0,i,i+1);g.setIndex(idx);
     groups.planos.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.1,side:THREE.DoubleSide,depthWrite:false})));
     groups.planos.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(pts),new THREE.LineBasicMaterial({color:0x7c3aed,transparent:true,opacity:0.5})))});
   (spec.lines||[]).forEach(l=>groups.planos.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(...T(l[0],l[1],l[2])),new THREE.Vector3(...T(l[3],l[4],l[5]))]),new THREE.LineBasicMaterial({color:0x1d4ed8}))));
-  if(spec.seg&&spec.seg.length)groups.contorno.add(fat(spec.seg,0x15803d,5));
+  if(spec.seg&&spec.seg.length)groups.contorno.add(fat(spec.seg,spec.segColor||0x15803d,5));
   // plano horizontal de proyección (rejilla) y LT
   const c=box.getCenter(new THREE.Vector3()),s=box.getSize(new THREE.Vector3());const size=Math.max(s.x,s.y,s.z);
   if(!spec.noGround){const grid=new THREE.GridHelper(size*1.6,16,0xcbd5e1,0xe2e8f0);grid.position.set(c.x,box.min.y,c.z);scene.add(grid)}
