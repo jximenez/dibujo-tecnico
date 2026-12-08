@@ -354,5 +354,8 @@ window.V3D={show(el,spec){stop();host=el;fatMats=[];
   toggle(name,on){if(groups[name])groups[name].visible=on}};
 window.dispatchEvent(new Event('v3d-ready'));
 </script>
-</body>
+<script id="deeplink">(function(){const M={};
+EXS.forEach(e=>{const u=M[e.id];if(!u)return;if(!/resuelto/.test(e.sub||''))e.sub=(e.sub||'')+' · ✔ resuelto';const b0=e.build;e.build=()=>{const r=b0();const ban=`<a href="${u}" style="display:block;background:#15803d;color:#fff;text-decoration:none;font-weight:700;padding:12px 14px;border-radius:10px;margin:8px 0 12px">✔ Ver la resolución dibujada paso a paso →</a>`;r.steps=r.steps.map(s=>Object.assign({},s,{h:ban+s.h}));return r}});
+function sel(){const h=decodeURIComponent(location.hash.slice(1));const e=EXS.find(x=>x.id===h);if(e){cur.block=e.block;cur.ex=e.id;cur.step=0;cur.built=null}go()}
+addEventListener('hashchange',sel);sel()})();</script></body>
 </html>
